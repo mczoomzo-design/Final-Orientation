@@ -371,7 +371,8 @@ body.intro-on{overflow:hidden}
 (function () {
   var el = document.getElementById('opening');
   var teacher = document.body.classList.contains('is-teacher');
-  var replay = location.hash === '#intro';
+  var hold = /^#intro-(\d)$/.exec(location.hash);
+  var replay = location.hash === '#intro' || !!hold;
   var seen = false;
   try { seen = sessionStorage.getItem('introSeen') === '1'; } catch (e) {}
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -420,14 +421,19 @@ body.intro-on{overflow:hidden}
   document.getElementById('introSkip').addEventListener('click', finish);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') finish(); });
 
-  at(100,  function () { el.classList.add('s1'); line(1); });
-  at(2300, function () { el.classList.add('s2'); line(2); });
-  at(5000, function () { el.classList.add('s3'); line(3); });
-  at(5900, function () { el.classList.add('s3b'); });
-  at(7100, function () { el.classList.add('closed'); });
-  at(7650, function () { el.classList.add('sealed'); });
-  at(8500, function () { line(0); el.classList.add('s4'); });
-  at(10600, finish);
+  var steps = [
+    [100,   function () { el.classList.add('s1'); line(1); }],
+    [2300,  function () { el.classList.add('s2'); line(2); }],
+    [5000,  function () { el.classList.add('s3'); line(3); }],
+    [5900,  function () { el.classList.add('s3b'); }],
+    [7100,  function () { el.classList.add('closed'); }],
+    [7650,  function () { el.classList.add('sealed'); }],
+    [8500,  function () { line(0); el.classList.add('s4'); }],
+    [10600, finish]
+  ];
+  // ใช้ตรวจแต่ละฉาก: ต่อท้ายลิงก์ด้วย #intro-1 ถึง #intro-7 เพื่อหยุดค้างไว้ที่ฉากนั้น
+  var stop = hold ? +hold[1] : steps.length;
+  steps.slice(0, stop).forEach(function (st) { at(st[0], st[1]); });
 })();
 </script>
 <div class="demo" id="demoBar" hidden>โหมดตัวอย่าง ไฟล์ที่เลือกจะไม่ถูกส่งไปที่ไหน (ใส่ API_URL ใน config.js เพื่อใช้งานจริง)</div>
