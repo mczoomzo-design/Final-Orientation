@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตู้จดหมายหลังบ้าน · หน้าครู</title>
+<link href="https://fonts.googleapis.com/css2?family=Itim&family=Sriracha&display=swap" rel="stylesheet">
+<style>
+:root{--desk:#1f2d4a;--desk2:#2a3c60;--paper:#f8f1e1;--ink:#1c3478;--pencil:#7c7566;--margin:#e7a3a3;
+  --kraft:#d6b382;--kraft-deep:#b98f58;--seal:#a3242b;--seal-dark:#6e1218;--ok:#2d7a4f;--err:#b3261e;--amber:#c98a12}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;font:16px/1.5 'Itim',system-ui,sans-serif;color:#fff;overflow-x:clip;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 9px),linear-gradient(160deg,var(--desk2),var(--desk))}
+.demo{background:#f2c14e;color:#2b2210;text-align:center;font-size:14px;padding:6px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:18px 20px 6px;max-width:1200px;margin:0 auto}
+h1{font:400 34px/1.2 'Sriracha',cursive;margin:0}
+header a{color:#f2c14e;margin-left:14px;font-size:15px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px 60px}
+.login{max-width:360px;margin:60px auto;background:var(--paper);color:var(--ink);padding:26px;border-radius:4px;box-shadow:0 16px 36px rgba(0,0,0,.4);transform:rotate(-1deg)}
+.login h2{font:400 30px 'Sriracha',cursive;margin:0 0 6px}
+input,select{font:16px 'Itim',sans-serif;padding:10px 12px;border-radius:8px;border:1.5px solid #c9bda4;background:#fffdf7;color:var(--ink);min-height:44px}
+input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:-4px}
+.login input{width:100%;margin:10px 0}
+button{font:400 15px 'Itim',sans-serif;border:0;border-radius:999px;padding:10px 18px;background:#f2c14e;color:#2b2210;cursor:pointer;min-height:44px}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2c14e;outline-offset:2px}
+.err{color:var(--err);margin-top:6px}
+.sub{color:rgba(255,255,255,.7);margin:0 0 16px;font-size:15px}
+
+/* ----- กล่องจดหมายใสของแต่ละห้อง ----- */
+.mbox{position:relative;width:15em;height:14em;font-size:6.6px;margin:0 auto}
+.mbox .lid{position:absolute;left:-.6em;right:-.6em;top:0;height:2.2em;background:linear-gradient(#f3f6fb,#cfd8e6);border-radius:.4em;box-shadow:0 .25em .5em rgba(0,0,0,.3);z-index:3}
+.mbox .lid::after{content:"";position:absolute;left:28%;right:28%;top:.75em;height:.65em;background:#24304a;border-radius:.4em}
+.mbox .body{position:absolute;left:0;right:0;top:2em;bottom:0;border:.25em solid rgba(255,255,255,.7);border-top:0;border-radius:0 0 .7em .7em;
+  background:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.2));overflow:hidden}
+.mbox .pile{position:absolute;inset:0}
+.mbox .pile i{position:absolute;width:3.8em;height:2.4em;background:var(--kraft);border-radius:.2em;box-shadow:0 .1em .25em rgba(0,0,0,.35)}
+.mbox .pile i::before{content:"";position:absolute;left:0;right:0;top:0;height:60%;background:var(--kraft-deep);clip-path:polygon(0 0,100% 0,50% 100%)}
+.mbox .tag{position:absolute;left:50%;bottom:.9em;transform:translateX(-50%) rotate(-2deg);background:#fffdf8;color:var(--ink);
+  padding:.1em .7em;border-radius:.3em;font:400 1.7em/1.5 'Sriracha',cursive;white-space:nowrap;box-shadow:0 .1em .3em rgba(0,0,0,.3);z-index:2}
+.mbox .count{position:absolute;right:-1em;top:-1em;z-index:4;font:400 1.5em 'Itim',sans-serif;min-width:2.1em;height:2.1em;line-height:2.1em;padding:0 .3em;
+  border-radius:999px;background:radial-gradient(circle at 35% 30%,#d0434b,var(--seal) 50%,var(--seal-dark));color:#fff;text-align:center;box-shadow:0 .15em .4em rgba(0,0,0,.4)}
+.mbox.zero .count{background:#5b6680}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 10px;margin:8px 0 22px}
+.bitem{background:none;border:0;padding:10px 4px 6px;border-radius:12px;color:#fff;cursor:pointer;font:400 14px/1.4 'Itim',sans-serif;min-height:0}
+.bitem small{display:block;color:rgba(255,255,255,.65);font-size:13px}
+.tsec{color:#fff;font:400 24px 'Sriracha',cursive;margin:4px 0 0}
+.bitem.on{background:rgba(242,193,78,.16);outline:2px solid #f2c14e}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.tools .meta{color:rgba(255,255,255,.75)}
+.cls{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:30px 0 12px}
+.cls h2{font:400 30px 'Sriracha',cursive;margin:0}
+.cls span{color:rgba(255,255,255,.65)}
+.cls a{color:#f2c14e;font-size:14px}
+.empty{color:rgba(255,255,255,.6)}
+
+/* ----- จดหมายแต่ละฉบับ ----- */
+.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:26px 20px;align-items:start}
+.letter{position:relative;background:var(--paper);color:var(--ink);padding:22px 20px 16px 32px;border-radius:3px;
+  box-shadow:0 10px 24px rgba(0,0,0,.4);transform:rotate(var(--r,0deg));
+  background-image:linear-gradient(90deg,transparent 18px,var(--margin) 18px 20px,transparent 20px),
+    repeating-linear-gradient(transparent 0 31px,rgba(28,52,120,.13) 31px 32px),
+    radial-gradient(circle at 20% 15%,rgba(255,255,255,.5),transparent 40%),radial-gradient(circle at 80% 85%,rgba(120,90,40,.08),transparent 45%)}
+.letter .to{font:400 22px/1.3 'Sriracha',cursive;margin:0;padding-right:96px}
+.letter .time{font-size:13px;color:var(--pencil)}
+.letter .msg{font-size:17px;line-height:32px;margin:8px 0 6px;white-space:pre-wrap;word-break:break-word}
+.letter .msg.none{color:var(--pencil);font-size:15px}
+.pols{display:flex;flex-wrap:wrap;gap:14px 12px;margin:12px 0 8px}
+.pol{position:relative;width:118px;background:#fff;padding:6px 6px 24px;border:0;border-radius:2px;box-shadow:0 4px 10px rgba(0,0,0,.25);
+  transform:rotate(var(--pr,0deg));cursor:pointer;min-height:0;color:var(--ink);font:400 12px 'Itim',sans-serif}
+.pol .ph{display:block;width:100%;aspect-ratio:1;background:#2b3248;position:relative;overflow:hidden}
+.pol .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pol .ph .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.7);font-size:12px;text-align:center;padding:4px}
+.pol .play{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:15px}
+.pol .cap{position:absolute;left:6px;right:6px;bottom:4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pol .dot{position:absolute;right:-5px;top:-5px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:var(--amber)}
+.pol .dot.s-ใช้ได้{background:var(--ok)}.pol .dot.s-ไม่ใช้{background:var(--err)}
+.letter .from{text-align:right;font:400 20px/1.4 'Sriracha',cursive;margin-top:4px}
+.letter .from small{display:block;font:400 14px 'Itim',sans-serif;color:var(--pencil)}
+.letter .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;border-top:1px dashed rgba(28,52,120,.25);padding-top:12px}
+.letter .acts button{padding:6px 12px;min-height:40px;font-size:14px;background:#ebe1cc;color:var(--ink)}
+.letter .acts button.save{background:var(--seal);color:#fff;margin-left:auto}
+.letter .acts button.on[data-s="ใช้ได้"]{background:var(--ok);color:#fff}
+.letter .acts button.on[data-s="ไม่ใช้"]{background:var(--err);color:#fff}
+.letter .stamp{position:absolute;right:12px;top:14px;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--amber);color:#fff}
+.letter .stamp.s-ใช้ได้{background:var(--ok)}.letter .stamp.s-ไม่ใช้{background:var(--err)}.letter .stamp.s-ผสม{background:#5b6680}
+
+/* ----- หน้าต่างดูไฟล์ / รูปจดหมาย ----- */
+.modal{position:fixed;inset:0;background:rgba(10,16,30,.86);z-index:50;display:none;align-items:safe center;justify-content:center;padding:16px;overflow-y:auto}
+.modal.show{display:flex}
+.mcard{width:min(860px,100%);background:var(--paper);color:var(--ink);border-radius:6px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.mcard .frame{width:100%;aspect-ratio:16/9;background:#111;border-radius:4px;overflow:hidden}
+.mcard .frame iframe{width:100%;height:100%;border:0}
+.mcard .frame img{width:100%;height:100%;object-fit:contain}
+.mcard .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.mcard .row .grow{flex:1;min-width:160px}
+.mcard .row button{padding:8px 14px;min-height:40px;background:#ebe1cc;color:var(--ink)}
+.mcard .row button.on[data-s="ใช้ได้"]{background:var(--ok);color:#fff}
+.mcard .row button.on[data-s="ไม่ใช้"]{background:var(--err);color:#fff}
+.mcard .row button.on[data-s="ใหม่"]{background:var(--amber);color:#fff}
+.mcard .row button.main{background:var(--seal);color:#fff}
+.mcard a{color:var(--ink)}
+.mcard .shot{display:block;max-width:100%;max-height:68vh;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.mcard .hint{font-size:14px;color:var(--pencil);margin:8px 0 0;text-align:center}
+@media (max-width:520px){.letters{grid-template-columns:1fr}.pol{width:96px}}
+@media (prefers-reduced-motion:reduce){.letter,.pol{transform:none}}
+</style>
+</head>
+<body>
+<div class="demo" id="demoBar" hidden>โหมดตัวอย่าง รหัสผ่านคือ demo</div>
+<header>
+  <h1>ตู้จดหมายหลังบ้าน</h1>
+  <div id="links"></div>
+</header>
+
+<div class="login" id="login">
+  <h2>หน้าครู</h2>
+  <input type="password" id="pw" placeholder="รหัสผ่านครู" aria-label="รหัสผ่านครู">
+  <button id="loginBtn">เปิดตู้จดหมาย</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <p class="sub">แตะกล่องเพื่อดูเฉพาะห้องนั้น · แตะรูปเพื่อเปิดดูวีดีโอหรือรูปเต็ม · กด “บันทึกเป็นรูป” เพื่อเก็บจดหมายไปโพสต์</p>
+  <div class="bgrid" id="bgrid"></div>
+  <h2 class="tsec">กล่องจดหมายจากคุณครู</h2>
+  <div class="bgrid" id="tgrid"></div>
+  <div class="tools">
+    <select id="fStatus" aria-label="กรองสถานะ">
+      <option value="">ทุกสถานะ</option><option>ใหม่</option><option>ใช้ได้</option><option>ไม่ใช้</option>
+    </select>
+    <input id="fText" placeholder="ค้นหาชื่อผู้ส่ง หรือข้อความ" aria-label="ค้นหา">
+    <button id="reload">โหลดใหม่</button>
+    <span class="meta" id="total"></span>
+  </div>
+  <div id="list"></div>
+</div>
+
+<!-- ดูไฟล์ -->
+<div class="modal" id="viewer" role="dialog" aria-modal="true" aria-label="ดูไฟล์">
+  <div class="mcard">
+    <div class="frame" id="vFrame"></div>
+    <div class="row">
+      <div class="grow" id="vInfo"></div>
+      <span id="vSt"></span>
+      <button class="main" id="vClose">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<!-- รูปจดหมายสำหรับโพสต์ -->
+<div class="modal" id="shotBox" role="dialog" aria-modal="true" aria-label="รูปจดหมาย">
+  <div class="mcard">
+    <img class="shot" id="shotImg" alt="รูปจดหมาย">
+    <p class="hint">บนมือถือ กดค้างที่รูปเพื่อบันทึกลงเครื่องได้เหมือนกัน · ไฟล์ที่ครูกด “ไม่ใช้” จะไม่อยู่ในรูป</p>
+    <div class="row">
+      <label class="grow"><input type="checkbox" id="shotName" checked> ใส่ชื่อผู้เขียนในรูป</label>
+      <button class="main" id="shotSave">บันทึกรูป</button>
+      <button id="shotShare" hidden>แชร์</button>
+      <button id="shotClose">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+{
+  const { api, DEMO, config } = window.ClipAPI;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safeUrl = u => /^https:\/\//.test(String(u)) ? esc(u) : '#';
+  const SCHOOL = (config && config.SCHOOL) || '';
+  const STATUSES = ['ใหม่', 'ใช้ได้', 'ไม่ใช้'];
+  const isVideo = f => /^video\//.test(f.mime || '') || (!f.mime && /\.(mp4|mov|m4v|webm|3gp|avi|mkv)$/i.test(f.fileName || ''));
+  const now = new Date();
+  const ACAD = now.getFullYear() + 543 - (now.getMonth() < 4 ? 1 : 0); // ปีการศึกษาไทย
+  let PW = '', DATA = null, LETTERS = [], onlyCls = '', GOAL = 20;
+  const TCLS = 'จากคุณครู';
+  const allGroups = () => DATA.groups.concat(DATA.teacher ? [DATA.teacher] : []);
+  const targetLabel = t => DATA && DATA.groups.some(g => g.cls === t) ? 'นักเรียนห้อง ' + t : String(t || '');
+  const toLine = L => L.teacher ? 'ถึง ' + targetLabel(L.to) : 'ถึง เพื่อน ๆ ห้อง ' + L.cls;
+  const THUMB = {}, WAITING = {};
+  try { PW = sessionStorage.getItem('kruPw') || ''; } catch (e) {}
+  $('demoBar').hidden = !DEMO;
+
+  function login() { PW = $('pw').value; load(); }
+  $('loginBtn').onclick = login;
+  $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  $('reload').onclick = () => load();
+  $('fStatus').onchange = render;
+  $('fText').oninput = render;
+
+  function load() {
+    if (!PW) return;
+    $('reload').disabled = true;
+    api('admin', { pw: PW }).then(d => {
+      try { sessionStorage.setItem('kruPw', PW); } catch (e) {}
+      DATA = d; GOAL = d.goal || 20;
+      if (!DATA.teacher) DATA.teacher = { cls: TCLS, items: [], folderUrl: '' };
+      DATA.teacher.cls = TCLS; DATA.teacher.isTeacher = true;
+      LETTERS = toLetters(d);
+      $('login').hidden = true; $('app').hidden = false;
+      $('links').innerHTML = '<a href="' + safeUrl(d.rootUrl) + '" target="_blank" rel="noopener">โฟลเดอร์ Drive</a>' +
+                             '<a href="' + safeUrl(d.sheetUrl) + '" target="_blank" rel="noopener">Google Sheet</a>';
+      render();
+    }).catch(err => {
+      try { sessionStorage.removeItem('kruPw'); } catch (e) {}
+      $('login').hidden = false; $('app').hidden = true;
+      $('loginErr').textContent = err.message;
+    }).finally(() => { $('reload').disabled = false; });
+  }
+
+  // ไฟล์ที่ส่งมาพร้อมกันรวมเป็นจดหมายฉบับเดียว (ไฟล์ที่ไม่มีรหัสจดหมาย รวมตามชื่อ เลขที่ และข้อความ)
+  function toLetters(d) {
+    const out = [];
+    d.groups.concat(d.teacher ? [d.teacher] : []).forEach(g => {
+      const map = {}, isT = !!g.isTeacher;
+      g.items.forEach(it => {
+        const key = it.letter ? 'L' + it.letter : 'O' + [it.name, it.no, it.desc, isT ? it.to : ''].join('|');
+        if (!map[key]) { map[key] = { key: g.cls + key, cls: g.cls, teacher: isT, to: it.to, name: it.name, no: it.no, desc: it.desc, time: it.time, files: [] }; out.push(map[key]); }
+        map[key].files.push(it);
+      });
+    });
+    out.forEach(L => L.files.sort((a, b) => a.row - b.row));
+    return out;
+  }
+  const letterStatus = L => {
+    const s = [...new Set(L.files.map(f => f.status || 'ใหม่'))];
+    return s.length === 1 ? s[0] : 'ผสม';
+  };
+  const findLetter = k => LETTERS.find(x => x.key === k);
+
+  // ----- กล่องจดหมาย -----
+  const rnd = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  function boxHTML(cls, files, letters) {
+    const k = files >= GOAL ? 27 : Math.max(files ? 1 : 0, Math.round(files / GOAL * 27));
+    let pile = '';
+    for (let i = 0; i < k; i++) {
+      const row = Math.floor(i / 3), col = i % 3;
+      pile += '<i style="left:' + (0.3 + col * 4.9 + (rnd(i + 1) - 0.5) * 1.6).toFixed(2) + 'em;bottom:' + (row * 1.15 + rnd(i + 7) * 0.4).toFixed(2) +
+        'em;transform:rotate(' + ((rnd(i + 3) - 0.5) * 50).toFixed(1) + 'deg)"></i>';
+    }
+    return '<div class="mbox' + (letters ? '' : ' zero') + '"><div class="lid"></div><div class="body"><div class="pile">' + pile + '</div></div>' +
+      '<div class="tag">' + esc(cls) + '</div><div class="count">' + letters + '</div></div>';
+  }
+
+  function render() {
+    if (!DATA) return;
+    const fs = $('fStatus').value, ft = $('fText').value.trim().toLowerCase();
+    const byCls = {};
+    allGroups().forEach(g => byCls[g.cls] = LETTERS.filter(L => L.cls === g.cls));
+    $('total').textContent = 'ทั้งหมด ' + LETTERS.length + ' ฉบับ · ' + DATA.total + ' ไฟล์';
+    $('bgrid').innerHTML = DATA.groups.map(g => {
+      const ls = byCls[g.cls], n = g.items.length;
+      return '<button class="bitem' + (onlyCls === g.cls ? ' on' : '') + '" data-c="' + esc(g.cls) + '" aria-pressed="' + (onlyCls === g.cls) + '">' +
+        boxHTML(g.cls, n, ls.length) + '<div>' + esc(g.cls) + '</div><small>' + (ls.length ? ls.length + ' ฉบับ · ' + n + ' ไฟล์' : 'ยังว่าง') + '</small></button>';
+    }).join('');
+    const tl = byCls[TCLS], tn = DATA.teacher.items.length;
+    $('tgrid').innerHTML = '<button class="bitem' + (onlyCls === TCLS ? ' on' : '') + '" data-c="' + TCLS + '" aria-pressed="' + (onlyCls === TCLS) + '">' +
+      boxHTML('คุณครู', tn, tl.length) + '<div>จากคุณครู</div><small>' + (tl.length ? tl.length + ' ฉบับ · ' + tn + ' ไฟล์' : 'ยังว่าง') + '</small></button>';
+    document.querySelectorAll('.bitem').forEach(b => b.onclick = () => { onlyCls = onlyCls === b.dataset.c ? '' : b.dataset.c; render(); });
+
+    $('list').innerHTML = [DATA.teacher].concat(DATA.groups).filter(g => !onlyCls || g.cls === onlyCls).map(g => {
+      const ls = byCls[g.cls].filter(L => (!fs || L.files.some(f => (f.status || 'ใหม่') === fs)) &&
+        (!ft || (String(L.name) + ' ' + String(L.desc) + ' ' + String(L.no) + ' ' + String(L.to || '')).toLowerCase().includes(ft)));
+      if (!onlyCls && !ls.length) return '';
+      return '<div class="cls"><h2>' + (g.isTeacher ? 'จดหมายจากคุณครู' : esc(g.cls)) + '</h2><span>' + byCls[g.cls].length + ' ฉบับ · ' + g.items.length + ' ไฟล์</span>' +
+        (g.folderUrl ? '<a href="' + safeUrl(g.folderUrl) + '" target="_blank" rel="noopener">เปิดโฟลเดอร์ห้องนี้ (ดาวน์โหลดทั้งโฟลเดอร์ได้)</a>' : '') + '</div>' +
+        (ls.length ? '<div class="letters">' + ls.map(letterHTML).join('') + '</div>' : '<div class="empty">ยังไม่มีจดหมายที่ตรงกับที่เลือก</div>');
+    }).join('') || '<p class="empty">ยังไม่มีจดหมายที่ตรงกับที่เลือก</p>';
+
+    document.querySelectorAll('.pol').forEach(p => p.onclick = () => openFile(p.dataset.k, Number(p.dataset.i)));
+    document.querySelectorAll('.acts [data-s]').forEach(b => b.onclick = () => {
+      findLetter(b.dataset.k).files.forEach(f => setStatus(f.row, b.dataset.s, true));
+      render();
+    });
+    document.querySelectorAll('.acts .save').forEach(b => b.onclick = () => saveLetter(b));
+    observeThumbs();
+  }
+
+  function letterHTML(L, i) {
+    const st = letterStatus(L);
+    return '<article class="letter" style="--r:' + (((i % 3) - 1) * 0.6) + 'deg">' +
+      '<span class="stamp s-' + esc(st) + '">' + (st === 'ผสม' ? 'ตรวจบางไฟล์' : esc(st)) + '</span>' +
+      '<p class="to">' + esc(toLine(L)) + '</p><div class="time">' + esc(L.time) + ' · ' + L.files.length + ' ไฟล์</div>' +
+      (L.desc ? '<div class="msg">' + esc(L.desc) + '</div>' : '<div class="msg none">(ไม่ได้เขียนข้อความ แนบมาแต่ไฟล์)</div>') +
+      '<div class="pols">' + L.files.map((f, j) => {
+        const th = THUMB[f.fileId], v = isVideo(f);
+        return '<button class="pol" style="--pr:' + (((j % 3) - 1) * 3) + 'deg" data-k="' + esc(L.key) + '" data-i="' + j + '" data-id="' + esc(f.fileId || '') +
+          '" aria-label="เปิดดู' + (v ? 'วีดีโอ' : 'รูป') + ' ไฟล์ที่ ' + (j + 1) + '">' +
+          '<span class="ph">' + (th ? '<img src="' + th + '" alt="">' : '<span class="wait">' + (th === null ? (v ? 'วีดีโอ' : 'รูป') : 'กำลังโหลด') + '</span>') +
+          (v ? '<span class="play">▶</span>' : '') + '</span>' +
+          '<span class="cap">' + (v ? 'วีดีโอ' : 'รูป') + ' · ' + esc(f.sizeMB) + ' MB</span><span class="dot s-' + esc(f.status || 'ใหม่') + '"></span></button>';
+      }).join('') + '</div>' +
+      '<div class="from">จาก ' + esc(L.name) + '<small>' + (L.teacher ? 'คุณครู' : 'เลขที่ ' + esc(L.no)) + '</small></div>' +
+      '<div class="acts">' + ['ใช้ได้', 'ไม่ใช้'].map(s => '<button data-k="' + esc(L.key) + '" data-s="' + s + '" class="' + (st === s ? 'on' : '') + '">' + s + 'ทั้งฉบับ</button>').join('') +
+      '<button class="save" data-k="' + esc(L.key) + '">บันทึกเป็นรูป</button></div></article>';
+  }
+
+  // ----- รูปย่อ: โหลดเมื่อเลื่อนมาเห็น ทีละ 3 ไฟล์ -----
+  const queue = []; let running = 0;
+  function getThumb(id) {
+    if (!id) return Promise.resolve(null);
+    if (id in THUMB) return Promise.resolve(THUMB[id]);
+    if (!WAITING[id]) WAITING[id] = new Promise(res => { queue.push({ id, res }); pump(); });
+    return WAITING[id];
+  }
+  function pump() {
+    while (running < 3 && queue.length) {
+      const { id, res } = queue.shift(); running++;
+      api('thumb', { pw: PW, fileId: id })
+        .then(r => r && typeof r.data === 'string' && /^data:image\/(png|jpe?g|gif|webp);base64,/.test(r.data) ? r.data : null)
+        .catch(() => null)
+        .then(d => { THUMB[id] = d; running--; res(d); paintThumb(id); pump(); });
+    }
+  }
+  function paintThumb(id) {
+    document.querySelectorAll('.pol').forEach(p => {
+      if (p.dataset.id !== id) return;
+      const ph = p.querySelector('.ph'), d = THUMB[id], w = ph.querySelector('.wait');
+      if (d) {
+        if (w) w.remove();
+        if (!ph.querySelector('img')) { const im = new Image(); im.alt = ''; im.src = d; ph.prepend(im); }
+      } else if (w) w.textContent = p.querySelector('.play') ? 'วีดีโอ' : 'รูป';
+    });
+  }
+  let io = null;
+  function observeThumbs() {
+    if (io) io.disconnect();
+    const go = p => { if (p.dataset.id && !(p.dataset.id in THUMB)) getThumb(p.dataset.id); };
+    if (!('IntersectionObserver' in window)) { document.querySelectorAll('.pol').forEach(go); return; }
+    io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { go(e.target); io.unobserve(e.target); } }), { rootMargin: '300px' });
+    document.querySelectorAll('.pol').forEach(p => io.observe(p));
+  }
+
+  // ----- ดูไฟล์เต็ม -----
+  let VIEW = null;
+  function openFile(key, i) {
+    const L = findLetter(key), f = L.files[i];
+    VIEW = { L, f };
+    const id = encodeURIComponent(f.fileId || '');
+    if (DEMO) $('vFrame').innerHTML = THUMB[f.fileId] ? '<img src="' + THUMB[f.fileId] + '" alt="">' : '';
+    else $('vFrame').innerHTML = '<iframe src="https://drive.google.com/file/d/' + id + '/preview" allow="autoplay" allowfullscreen></iframe>';
+    $('vInfo').innerHTML = esc(L.name) + ' · ' + esc(L.teacher ? toLine(L) : L.cls) + ' · ไฟล์ ' + (i + 1) + ' จาก ' + L.files.length +
+      (/^https:\/\//.test(f.url) ? ' · <a href="' + safeUrl(f.url) + '" target="_blank" rel="noopener">เปิดใน Drive</a>' : '');
+    paintViewStatus();
+    $('viewer').classList.add('show');
+    $('vClose').focus();
+  }
+  function paintViewStatus() {
+    const f = VIEW.f;
+    $('vSt').innerHTML = STATUSES.map(s => '<button data-s="' + s + '" class="' + ((f.status || 'ใหม่') === s ? 'on' : '') + '">' + s + '</button>').join(' ');
+    $('vSt').querySelectorAll('button').forEach(b => b.onclick = () => { setStatus(f.row, b.dataset.s); paintViewStatus(); });
+  }
+  function closeViewer() { $('viewer').classList.remove('show'); $('vFrame').innerHTML = ''; VIEW = null; }
+  $('vClose').onclick = closeViewer;
+  $('viewer').onclick = e => { if (e.target === $('viewer')) closeViewer(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeViewer(); closeShot(); } });
+
+  function setStatus(row, s, quiet) {
+    allGroups().forEach(g => g.items.forEach(it => { if (it.row === row) it.status = s; }));
+    if (!quiet) render();
+    api('setStatus', { pw: PW, row, status: s }).catch(err => { $('total').textContent = 'บันทึกสถานะไม่สำเร็จ: ' + err.message; });
+  }
+
+  // ----- วาดจดหมายเป็นรูป 1080 x 1350 (ขนาดโพสต์แนวตั้ง) -----
+  const loadImg = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  const pieces = text => (window.Intl && Intl.Segmenter)
+    ? [...new Intl.Segmenter('th', { granularity: 'word' }).segment(text)].map(s => s.segment)
+    : Array.from(text);
+  function wrap(g, text, maxW, maxLines) {
+    const lines = [];
+    String(text).split(/\n/).forEach(par => {
+      let cur = '';
+      pieces(par).flatMap(w => g.measureText(w).width > maxW ? Array.from(w) : [w]).forEach(w => {
+        if (!cur || g.measureText(cur + w).width <= maxW) cur += w;
+        else { lines.push(cur.trim()); cur = w.replace(/^\s+/, ''); }
+      });
+      lines.push(cur.trim());
+    });
+    if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/[\s\S]{0,2}$/, '') + '…'; }
+    return lines;
+  }
+  function seeded(n) { let s = (n >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+  async function drawLetter(L, withName) {
+    if (document.fonts && document.fonts.load) {
+      await Promise.all(['400 64px Sriracha', '400 40px Itim'].map(f => document.fonts.load(f).catch(() => {})));
+    }
+    const files = L.files.filter(f => (f.status || 'ใหม่') !== 'ไม่ใช้').slice(0, 4);
+    const pics = await Promise.all(files.map(f => getThumb(f.fileId).then(loadImg)));
+    const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const r = seeded([...L.key].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7));
+
+    // โต๊ะ
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#2a3c60'); bg.addColorStop(1, '#1f2d4a');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+    // กระดาษยับ
+    g.save(); g.translate(W / 2, H / 2); g.rotate(-0.012); g.translate(-W / 2, -H / 2);
+    const px = 60, py = 56, pw = W - 120, ph = H - 112;
+    g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 16;
+    g.fillStyle = '#f8f1e1'; g.fillRect(px, py, pw, ph);
+    g.shadowColor = 'transparent';
+    g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip();
+    for (let i = 0; i < 26; i++) { // รอยยับ
+      const x = px + r() * pw, y = py + r() * ph, a = r() * Math.PI, len = 260 + r() * 520;
+      const nx = -Math.sin(a) * 30, ny = Math.cos(a) * 30;
+      const gr = g.createLinearGradient(x - nx, y - ny, x + nx, y + ny);
+      gr.addColorStop(0, 'rgba(120,90,40,0)'); gr.addColorStop(.5, r() > .5 ? 'rgba(120,90,40,.08)' : 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(120,90,40,0)');
+      g.strokeStyle = gr; g.lineWidth = 60; g.beginPath();
+      g.moveTo(x - Math.cos(a) * len / 2, y - Math.sin(a) * len / 2); g.lineTo(x + Math.cos(a) * len / 2, y + Math.sin(a) * len / 2); g.stroke();
+    }
+    g.strokeStyle = 'rgba(120,90,40,.12)'; g.lineWidth = 2; // รอยพับ
+    g.beginPath(); g.moveTo(px, py + ph / 3); g.lineTo(px + pw, py + ph / 3 + 8); g.moveTo(px, py + ph * 2 / 3); g.lineTo(px + pw, py + ph * 2 / 3 - 6); g.stroke();
+    g.strokeStyle = 'rgba(28,52,120,.13)'; g.lineWidth = 2; // เส้นบรรทัด
+    for (let y = py + 150; y < py + ph - 20; y += 56) { g.beginPath(); g.moveTo(px, y); g.lineTo(px + pw, y); g.stroke(); }
+    g.strokeStyle = '#e7a3a3'; g.lineWidth = 3; g.beginPath(); g.moveTo(px + 90, py); g.lineTo(px + 90, py + ph); g.stroke();
+    g.restore();
+
+    // แสตมป์มุมขวาบน
+    g.save(); g.translate(px + pw - 120, py + 96); g.rotate(0.06);
+    g.fillStyle = '#fffdf8'; g.shadowColor = 'rgba(0,0,0,.2)'; g.shadowBlur = 8; g.fillRect(-78, -64, 156, 128); g.shadowColor = 'transparent';
+    g.fillStyle = '#e05a5f'; g.fillRect(-66, -52, 132, 104);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '400 30px Sriracha'; g.fillText('ปัจฉิม', 0, -10); g.fillText('นิเทศ', 0, 24);
+    g.font = '400 20px Itim'; g.fillText(String(ACAD), 0, 46);
+    g.restore();
+
+    const ink = '#1c3478', left = px + 120, right = px + pw - 60;
+    g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    const head = toLine(L);
+    let hs = 60;
+    g.font = '400 ' + hs + 'px Sriracha';
+    while (g.measureText(head).width > px + pw - 230 - left && hs > 36) { hs -= 4; g.font = '400 ' + hs + 'px Sriracha'; }
+    g.fillText(head, left, py + 128);
+
+    // ข้อความ
+    let y = py + 206;
+    const shown = pics.map((im, i) => ({ im, f: files[i] })).filter(p => p.im);
+    if (L.desc) {
+      g.font = '400 42px Itim';
+      wrap(g, L.desc, right - left, shown.length ? 5 : 14).forEach(line => { g.fillText(line, left, y); y += 56; });
+    }
+
+    // รูปแบบโพลารอยด์
+    if (shown.length) {
+      const top = y + 30, bottom = py + ph - 200;
+      const cols = shown.length === 1 ? 1 : 2, rows = Math.ceil(shown.length / cols);
+      const cellW = (pw - 140) / cols, cellH = (bottom - top) / rows;
+      const size = Math.max(160, Math.min(cols === 1 ? 600 : 380, cellW - 70, cellH - 100));
+      shown.forEach((p, i) => {
+        const cx = px + 70 + cellW * (i % cols) + cellW / 2;
+        const cy = top + cellH * Math.floor(i / cols) + cellH / 2 - 20;
+        g.save(); g.translate(cx, cy); g.rotate((((i % 3) - 1) * 3 + (r() - .5) * 2) * Math.PI / 180);
+        g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 18; g.shadowOffsetY = 8;
+        g.fillStyle = '#fff'; g.fillRect(-size / 2 - 16, -size / 2 - 16, size + 32, size + 76);
+        g.shadowColor = 'transparent';
+        const s = Math.max(size / p.im.width, size / p.im.height), iw = p.im.width * s, ih = p.im.height * s;
+        g.save(); g.beginPath(); g.rect(-size / 2, -size / 2, size, size); g.clip();
+        g.drawImage(p.im, -iw / 2, -ih / 2, iw, ih); g.restore();
+        if (isVideo(p.f)) {
+          g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(0, 0, size * .12, 0, Math.PI * 2); g.fill();
+          const t = size * .05; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-t * .8, -t * 1.2); g.lineTo(t * 1.4, 0); g.lineTo(-t * .8, t * 1.2); g.closePath(); g.fill();
+        }
+        g.restore();
+      });
+    }
+
+    // ลายเซ็น
+    g.textAlign = 'right'; g.fillStyle = ink;
+    g.font = '400 40px Itim'; g.fillText('ด้วยรักและคิดถึง', right, py + ph - 130);
+    if (withName) { g.font = '400 54px Sriracha'; g.fillText('จาก ' + L.name, right, py + ph - 62); }
+    if (SCHOOL) { g.textAlign = 'left'; g.font = '400 26px Itim'; g.fillStyle = '#7c7566'; g.fillText(SCHOOL, left, py + ph - 30); }
+    g.restore();
+    return c;
+  }
+
+  let SHOT = null;
+  async function saveLetter(btn) {
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = 'กำลังทำรูป...';
+    try {
+      SHOT = { L: findLetter(btn.dataset.k) };
+      await paintShot();
+      $('shotBox').classList.add('show');
+      $('shotSave').focus();
+    } catch (e) {
+      $('total').textContent = 'ทำรูปไม่สำเร็จ: ' + e.message;
+    } finally { btn.disabled = false; btn.textContent = old; }
+  }
+  async function paintShot() {
+    const withName = $('shotName').checked;
+    const c = await drawLetter(SHOT.L, withName);
+    const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+    if (SHOT.url) URL.revokeObjectURL(SHOT.url);
+    SHOT.url = URL.createObjectURL(blob);
+    SHOT.name = ((SHOT.L.teacher ? 'จดหมายจากครู_' + SHOT.L.to : 'จดหมาย_' + SHOT.L.cls) + '_' + (withName ? SHOT.L.name : SHOT.L.teacher ? 'ไม่ระบุชื่อ' : 'เลขที่' + SHOT.L.no)).replace(/[\\/:*?"<>|\s]+/g, '_') + '.png';
+    $('shotImg').src = SHOT.url;
+    try { SHOT.file = new File([blob], SHOT.name, { type: 'image/png' }); } catch (e) { SHOT.file = null; }
+    $('shotShare').hidden = !(SHOT.file && navigator.canShare && navigator.canShare({ files: [SHOT.file] }));
+  }
+  $('shotName').onchange = () => { if (SHOT) paintShot(); };
+  $('shotSave').onclick = () => {
+    if (!SHOT || !SHOT.url) return;
+    const a = document.createElement('a'); a.href = SHOT.url; a.download = SHOT.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  $('shotShare').onclick = () => { if (SHOT && SHOT.file) navigator.share({ files: [SHOT.file] }).catch(() => {}); };
+  function closeShot() { $('shotBox').classList.remove('show'); }
+  $('shotClose').onclick = closeShot;
+  $('shotBox').onclick = e => { if (e.target === $('shotBox')) closeShot(); };
+
+  if (PW) load();
+}
+</script>
+</body>
+</html>
