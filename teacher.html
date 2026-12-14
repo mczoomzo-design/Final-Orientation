@@ -146,29 +146,37 @@ footer{text-align:center;color:rgba(255,255,255,.55);font-size:13px;margin-top:2
   background:radial-gradient(ellipse at 50% 40%,rgba(42,60,96,.95),rgba(20,29,48,.98));color:#fff;text-align:center}
 .post.show{display:flex;animation:fadein .4s}
 @keyframes fadein{from{opacity:0}}
-.stage{position:relative;width:min(300px,78vw);aspect-ratio:16/10;margin-top:80px;perspective:900px}
+.stage{position:relative;width:min(320px,80vw);aspect-ratio:16/10;margin-top:110px;perspective:900px}
 .env{position:absolute;inset:0;z-index:0}
 .env .back{position:absolute;inset:0;background:var(--kraft-dark);border-radius:6px;box-shadow:0 20px 40px rgba(0,0,0,.45)}
 .env .mini{
-  position:absolute;left:15%;right:15%;top:6%;height:84%;background:var(--paper);border-radius:2px;
+  position:absolute;left:13%;right:13%;top:8%;height:80%;z-index:1;box-shadow:0 1px 3px rgba(0,0,0,.2);background:var(--paper);border-radius:2px;
   background-image:repeating-linear-gradient(transparent 0 11px,var(--line) 11px 12px);
   transform:translateY(-115%);transition:transform 1s cubic-bezier(.5,0,.3,1);
 }
 .env .mini b{position:absolute;left:12px;top:8px;font:400 18px 'Sriracha',cursive;color:var(--ink)}
-.env .pocket{position:absolute;inset:0;border-radius:6px;background:var(--kraft);
-  clip-path:polygon(0 32%,50% 74%,100% 32%,100% 100%,0 100%);
-  background-image:linear-gradient(155deg,rgba(255,255,255,.15),transparent 40%),linear-gradient(205deg,rgba(0,0,0,.08),transparent 45%)}
-.env .addr{position:absolute;left:10%;bottom:12%;text-align:left;color:#3d2a12;font:400 16px 'Itim',sans-serif}
+/* ตัวซอง: ปีกข้างซ้าย-ขวาและปีกล่าง ปิดจดหมายไว้ทั้งหมด */
+.env .pocket{position:absolute;inset:0;border-radius:6px;background:var(--kraft);z-index:2;
+  clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%);
+  background-image:linear-gradient(100deg,rgba(0,0,0,.07),transparent 30%),linear-gradient(260deg,rgba(0,0,0,.07),transparent 30%)}
+.env .pocket::before{content:"";position:absolute;inset:0;background:var(--kraft);
+  clip-path:polygon(0 100%,0 94%,50% 60%,100% 94%,100% 100%);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.18),rgba(0,0,0,.04));
+  filter:drop-shadow(0 -2px 2px rgba(0,0,0,.18))}
+.env .pocket::after{content:"";position:absolute;inset:7px;border-radius:3px;pointer-events:none;
+  border:2px dashed rgba(120,80,40,.12)}
+.env .addr{position:absolute;z-index:1;left:9%;bottom:11%;text-align:left;color:#3d2a12;font:400 16px 'Itim',sans-serif}
 .env .addr small{display:block;font-weight:400;font-size:13px;opacity:.8}
-.env .flap{position:absolute;left:0;right:0;top:0;height:78%;background:var(--kraft-deep);
-  clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transform:rotateX(180deg);z-index:-1;
+.env .flap{position:absolute;left:0;right:0;top:0;height:62%;background:var(--kraft-deep);
+  clip-path:polygon(0 0,100% 0,52% 98%,50% 100%,48% 98%);transform-origin:50% 0;transform:rotateX(180deg);z-index:0;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.1));
   transition:transform .7s ease-in-out}
-.env .seal{position:absolute;left:50%;top:70%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;z-index:6;
+.env .seal{position:absolute;left:50%;top:58%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;z-index:6;
   background:radial-gradient(circle at 35% 30%,#d0434b,var(--seal) 45%,var(--seal-dark));
   box-shadow:0 3px 8px rgba(0,0,0,.4);transform:scale(0);display:flex;align-items:center;justify-content:center;
   color:#f8d9c9;font:400 15px 'Sriracha',cursive}
-.env.in .mini{transform:translateY(20%)}
-.env.closed .flap{transform:rotateX(0);z-index:5}
+.env.in .mini{transform:translateY(4%)}
+.env.closed .flap{transform:rotateX(0);z-index:5;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
 .env.sealed .seal{animation:stampin .45s cubic-bezier(.3,1.6,.5,1) forwards}
 @keyframes stampin{0%{transform:scale(2.2);opacity:0}100%{transform:scale(1);opacity:1}}
 .env.fly{animation:fly 1.1s cubic-bezier(.5,0,.75,.2) forwards}
@@ -667,6 +675,21 @@ body.is-teacher #noRow{display:none}
       $('back').onclick = () => reset(false);
     }
   };
+
+  // ดูตัวอย่างซองจดหมายโดยไม่ส่งไฟล์จริง: เปิดหน้าเว็บโดยต่อท้ายลิงก์ด้วย #preview-envelope
+  if (location.hash === '#preview-envelope') {
+    (async () => {
+      const env = $('env');
+      $('envTo').textContent = 'ห้อง ม.6/1';
+      $('envFrom').textContent = 'จาก ตัวอย่าง';
+      renderBox($('postBox'), 'ม.6/1');
+      $('route').hidden = true; setTitle('ตัวอย่างซองจดหมาย');
+      $('post').classList.add('show');
+      await sleep(3000); env.classList.add('in');
+      await sleep(3000); env.classList.add('closed');
+      await sleep(1500); env.classList.add('sealed');
+    })();
+  }
 
   function reset(clearAll) {
     $('post').classList.remove('show');
