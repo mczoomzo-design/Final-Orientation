@@ -386,11 +386,35 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   }
   function seeded(n) { let s = (n >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
+  // หาวิธีจัดรูปเป็นแถว ๆ ให้รูปใหญ่ที่สุดและขนาดไม่ต่างกันมาก (รูปไม่ถูกตัด)
+  function collage(ar, BW, BH) {
+    const n = ar.length, B = n > 4 ? 12 : 16, BB = n > 4 ? 46 : 60, GX = n > 1 ? 34 : 0, GY = 40;
+    const perms = [];
+    (function perm(a, rest) { if (!rest.length) perms.push(a); else rest.forEach((x, i) => perm(a.concat(x), rest.slice(0, i).concat(rest.slice(i + 1)))); })([], [...Array(n).keys()]);
+    let best = null;
+    perms.forEach(order => {
+      for (let mask = 0; mask < (1 << (n - 1)); mask++) {
+        const rows = [[order[0]]];
+        for (let j = 1; j < n; j++) { if (mask & (1 << (j - 1))) rows.push([order[j]]); else rows[rows.length - 1].push(order[j]); }
+        let hs = rows.map(rw => (BW - rw.length * 2 * B - GX * (rw.length - 1)) / rw.reduce((s, i) => s + ar[i], 0));
+        if (hs.some(h => h <= 20)) continue;
+        const s = Math.min(1, (BH - rows.length * (B + BB) - GY * (rows.length - 1)) / hs.reduce((a, b) => a + b, 0));
+        if (s <= 0) continue;
+        hs = hs.map(h => h * s);
+        const areas = []; rows.forEach((rw, ri) => rw.forEach(i => areas.push(ar[i] * hs[ri] * hs[ri])));
+        const score = areas.reduce((a, b) => a + b, 0) * Math.pow(Math.min(...areas) / Math.max(...areas), .4);
+        if (!best || score > best.score + 1e-6) best = { score, rows: rows.map((rw, ri) => ({ idx: rw, h: hs[ri] })) };
+      }
+    });
+    return Object.assign(best, { ar, B, BB, GX, GY });
+  }
+
   async function drawLetter(L, withName) {
     if (document.fonts && document.fonts.load) {
       await Promise.all(['400 64px Sriracha', '400 40px Itim'].map(f => document.fonts.load(f).catch(() => {})));
     }
-    const files = L.files.filter(f => (f.status || 'ใหม่') !== 'ไม่ใช้').slice(0, 4);
+    const usable = L.files.filter(f => (f.status || 'ใหม่') !== 'ไม่ใช้');
+    const files = usable.slice(0, 6), extra = usable.length - files.length;
     const pics = await Promise.all(files.map(f => getThumb(f.fileId).then(loadImg)));
     const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
@@ -440,34 +464,58 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
     // ข้อความ
     let y = py + 206;
-    const shown = pics.map((im, i) => ({ im, f: files[i] })).filter(p => p.im);
+    const shown = pics.map((im, i) => ({ im, f: files[i], v: isVideo(files[i]) })).filter(p => p.im || p.v);
     if (L.desc) {
       g.font = '400 42px Itim';
       wrap(g, L.desc, right - left, shown.length ? 5 : 14).forEach(line => { g.fillText(line, left, y); y += 56; });
     }
 
-    // รูปแบบโพลารอยด์
+    // รูปแบบโพลารอยด์: จัดวางให้เห็นรูปเต็ม ไม่ตัดขอบ
     if (shown.length) {
-      const top = y + 30, bottom = py + ph - 200;
-      const cols = shown.length === 1 ? 1 : 2, rows = Math.ceil(shown.length / cols);
-      const cellW = (pw - 140) / cols, cellH = (bottom - top) / rows;
-      const size = Math.max(160, Math.min(cols === 1 ? 600 : 380, cellW - 70, cellH - 100));
-      shown.forEach((p, i) => {
-        const cx = px + 70 + cellW * (i % cols) + cellW / 2;
-        const cy = top + cellH * Math.floor(i / cols) + cellH / 2 - 20;
-        g.save(); g.translate(cx, cy); g.rotate((((i % 3) - 1) * 3 + (r() - .5) * 2) * Math.PI / 180);
-        g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 18; g.shadowOffsetY = 8;
-        g.fillStyle = '#fff'; g.fillRect(-size / 2 - 16, -size / 2 - 16, size + 32, size + 76);
-        g.shadowColor = 'transparent';
-        const s = Math.max(size / p.im.width, size / p.im.height), iw = p.im.width * s, ih = p.im.height * s;
-        g.save(); g.beginPath(); g.rect(-size / 2, -size / 2, size, size); g.clip();
-        g.drawImage(p.im, -iw / 2, -ih / 2, iw, ih); g.restore();
-        if (isVideo(p.f)) {
-          g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(0, 0, size * .12, 0, Math.PI * 2); g.fill();
-          const t = size * .05; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-t * .8, -t * 1.2); g.lineTo(t * 1.4, 0); g.lineTo(-t * .8, t * 1.2); g.closePath(); g.fill();
-        }
-        g.restore();
+      const top = L.desc ? y - 12 : py + 196, bottom = py + ph - 178;
+      const boxL = px + 50, BW = pw - 100, BH = bottom - top;
+      const lay = collage(shown.map(p => p.im ? p.im.width / p.im.height : 16 / 9), BW, BH);
+      const B = lay.B, BB = lay.BB, rowsH = lay.rows.reduce((s, row) => s + row.h + B + BB, 0) + lay.GY * (lay.rows.length - 1);
+      let ry = top + (BH - rowsH) / 2, k = 0;
+      lay.rows.forEach(row => {
+        const rw = row.idx.reduce((s, i) => s + lay.ar[i] * row.h + 2 * B, 0) + lay.GX * (row.idx.length - 1);
+        let rx = boxL + (BW - rw) / 2;
+        row.idx.forEach(i => {
+          const p = shown[i], iw = lay.ar[i] * row.h, ih = row.h, fw = iw + 2 * B, fh = ih + B + BB;
+          const tilt = shown.length === 1 ? (r() - .5) * 2.4 : (((k % 3) - 1) * 2.2 + (r() - .5) * 1.6);
+          k++;
+          g.save(); g.translate(rx + fw / 2, ry + fh / 2); g.rotate(tilt * Math.PI / 180);
+          g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 18; g.shadowOffsetY = 8;
+          g.fillStyle = '#fff'; g.fillRect(-fw / 2, -fh / 2, fw, fh);
+          g.shadowColor = 'transparent';
+          const ix = -fw / 2 + B, iy = -fh / 2 + B;
+          if (p.im) g.drawImage(p.im, ix, iy, iw, ih);
+          else {
+            const vg = g.createLinearGradient(0, iy, 0, iy + ih); vg.addColorStop(0, '#34406a'); vg.addColorStop(1, '#1b2440');
+            g.fillStyle = vg; g.fillRect(ix, iy, iw, ih);
+          }
+          if (p.v) {
+            const rad = Math.min(60, Math.min(iw, ih) * .16);
+            g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(0, iy + ih / 2, rad, 0, Math.PI * 2); g.fill();
+            const cy0 = iy + ih / 2, t = rad * .42;
+            g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-t * .7, cy0 - t); g.lineTo(t * 1.1, cy0); g.lineTo(-t * .7, cy0 + t); g.closePath(); g.fill();
+            g.fillStyle = '#7c7566'; g.textAlign = 'center'; g.font = '400 ' + Math.round(Math.min(28, BB * .5)) + 'px Itim';
+            g.fillText('วีดีโอ', 0, fh / 2 - BB / 2 + 9);
+          }
+          // เทปกาว
+          g.save(); g.translate((r() - .5) * fw * .2, -fh / 2 + 2); g.rotate((r() - .5) * .25);
+          const tw = Math.min(120, fw * .38);
+          g.fillStyle = 'rgba(244,228,180,.78)'; g.fillRect(-tw / 2, -15, tw, 30);
+          g.restore();
+          g.restore();
+          rx += fw + lay.GX;
+        });
+        ry += row.h + B + BB + lay.GY;
       });
+    }
+    if (extra > 0) {
+      g.textAlign = 'left'; g.fillStyle = '#7c7566'; g.font = '400 30px Itim';
+      g.fillText('+ อีก ' + extra + ' ไฟล์', left, py + ph - 130);
     }
 
     // ลายเซ็น
@@ -514,6 +562,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   $('shotClose').onclick = closeShot;
   $('shotBox').onclick = e => { if (e.target === $('shotBox')) closeShot(); };
 
+  if (DEMO && !PW) PW = 'demo';
   if (PW) load();
 }
 </script>
